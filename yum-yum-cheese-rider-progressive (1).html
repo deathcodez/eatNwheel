@@ -1,0 +1,138 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Yum Yum Cheese Rider</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#05030d;color:white;font-family:system-ui;touch-action:none}canvas{width:100vw;height:100vh;display:block}
+#hud{position:fixed;top:10px;left:10px;display:flex;gap:7px;z-index:3;pointer-events:none}.stat,.btn{background:#071020ed;border:1px solid #35edff;border-radius:10px;padding:7px 10px;font-weight:900;box-shadow:0 0 12px #35edff55}.stat{font-size:13px}.stat b{color:#ffe66d}
+#top{position:fixed;right:10px;top:10px;display:flex;gap:6px;z-index:20}.btn{color:white;cursor:pointer}.btn.restart{border-color:#ff43d0}#pause{border-color:#aaff62}#music{border-color:#b98aff}
+#speech{position:fixed;top:62px;left:50%;transform:translateX(-50%);z-index:4;background:white;color:#d51d98;border:2px solid #ff8be1;border-radius:16px;padding:8px 14px;font-weight:850;opacity:0;pointer-events:none;max-width:88vw;text-align:center}#speech.show{opacity:1}
+#face{display:none}
+.profileRow{display:flex;align-items:stretch;justify-content:center;gap:10px;margin:8px auto 12px;max-width:320px}.namePick{display:flex;flex:1;min-width:0;flex-direction:column;justify-content:center;gap:6px;text-align:left;margin:0;max-width:none;color:#aeefff;font-size:11px;font-weight:900;letter-spacing:.08em}.namePick input{width:100%;padding:11px 12px;border:1px solid #35edff;border-radius:10px;background:#050b19;color:#fff;font:600 15px system-ui;outline:none}.namePick input:focus{box-shadow:0 0 12px #35edff66}.photoPick{display:flex;flex:0 0 88px;min-height:76px;flex-direction:column;align-items:center;justify-content:center;gap:4px;margin:0;padding:8px 5px;border:1px solid #35edff;border-radius:11px;background:#071426;color:#eafaff;font-size:13px;font-weight:800;cursor:pointer;box-shadow:0 0 12px #35edff44}.photoPick input{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}.uploadIcon{font-size:24px;line-height:1}.photoPick span:not(.uploadIcon){font-size:10px;line-height:1.1;text-align:center}.photoNote{font-size:11px;color:#aebbd1;margin:-6px 0 10px}
+#jump{display:none;position:fixed;right:18px;bottom:18px;z-index:10;width:100px;height:76px;border-radius:22px;border:2px solid #ff43d0;background:#251034;color:white;font-size:18px;font-weight:950;box-shadow:0 0 22px #ff43d077}
+#hint{position:fixed;bottom:12px;left:12px;background:#071020dd;padding:8px;border-radius:9px;font-size:12px;z-index:3}
+#overlay{position:fixed;inset:0;z-index:15;background:#02020bdd;display:grid;place-items:center;padding:20px}#overlay.hide{display:none}.panel{width:min(420px,94vw);text-align:center;padding:27px 22px;border:1px solid #ff43d0;border-radius:22px;background:linear-gradient(145deg,#1b1030,#080914);box-shadow:0 0 40px #ff43d055}.panel h1{font-size:clamp(34px,7vw,52px);line-height:.95;margin:0 0 12px;text-shadow:0 0 12px #ff43d0,0 0 22px #35edff}.panel p{color:#ddd}.panel button{padding:14px 25px;border:0;border-radius:13px;background:linear-gradient(90deg,#ff35c7,#785bff);color:white;font-weight:950;font-size:17px}
+@media(max-width:650px){
+ #jump{display:block;right:12px;bottom:max(12px,env(safe-area-inset-bottom));width:86px;height:66px}
+ #hint{display:none}
+ #hud{top:max(7px,env(safe-area-inset-top));left:6px;right:6px;justify-content:center;gap:5px}
+ .stat{font-size:10px;padding:6px 8px;white-space:nowrap;box-shadow:0 0 7px #35edff33}
+ #top{top:42px;left:6px;right:6px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+ #top .btn{min-width:0;padding:7px 2px;font-size:clamp(9px,2.7vw,11px);white-space:nowrap;border-radius:8px;box-shadow:0 0 7px #35edff33}
+ #speech{top:84px;font-size:12px}
+ #overlay{padding:10px;overflow-y:auto;align-items:center}
+ .panel{width:min(420px,96vw);max-height:calc(100dvh - 20px);overflow-y:auto;padding:18px 15px;border-radius:18px}
+ .panel h1{font-size:clamp(30px,9vw,42px);margin-bottom:8px}
+ .panel p{margin:7px 0 10px}
+ .profileRow{width:100%;gap:8px;margin:8px auto 10px}
+ .namePick input{padding:10px 9px;font-size:16px}
+ .photoPick{flex-basis:82px;min-height:72px}
+ .panel button{padding:12px 18px;font-size:15px}
+}
+@media(max-height:520px) and (max-width:850px){
+ #overlay{align-items:flex-start;padding:6px}
+ .panel{max-height:calc(100dvh - 12px);padding:12px 14px}
+ .panel h1{font-size:30px;margin-bottom:5px}
+ .photoNote{margin:3px 0 7px}
+}
+</style></head><body>
+<canvas id="game"></canvas>
+<div id="hud"><div class="stat">FOOD EATEN <b id="foodCount">0</b></div><div class="stat">HIGH SCORE <b id="best">0</b></div></div>
+<div id="top"><button class="btn restart" id="restart">↻ RESTART</button><button class="btn" id="pause">Ⅱ PAUSE</button><button class="btn" id="music">♫ MUSIC ON</button><button class="btn" id="voice">VOICE ON</button></div><div id="speech"></div>
+<label id="face">ADD FACE <input type="file" id="faceFile" accept="image/*"></label><div id="hint">SPACE / ↑ = jump · Double jump available</div><button id="jump">JUMP</button>
+<div id="overlay"><div class="panel"><h1 id="title">YUM YUM!</h1><p id="desc">Ready for a cheesy snack run?</p><p id="savedBest" class="photoNote">HIGH SCORE: 0</p>
+<div class="profileRow">
+<label class="namePick">PLAYER NAME <input id="playerName" type="text" maxlength="18" autocomplete="nickname" placeholder="Enter your name"></label>
+<label class="photoPick" for="faceStart"><span class="uploadIcon">＋</span><span>UPLOAD<br>PHOTO</span><input type="file" id="faceStart" accept="image/*"></label>
+</div>
+<div class="photoNote">Your high score is saved on this device.</div>
+<button id="play">YUM YUM! LET'S EAT!</button></div></div>
+<script>
+(()=>{
+'use strict';
+const cv=document.getElementById('game'),c=cv.getContext('2d'),$=id=>document.getElementById(id);
+let W=innerWidth,H=innerHeight,D=1,last=0,state='menu',best=0,foodCount=0,world=0,speed=300,playerName='';
+let player={x:.22,y:0,vy:0,jumps:0,angle:0},platforms=[],hazards=[],foods=[],sparks=[],face=null,voiceOn=true,musicOn=true,voices=[],musicTimer=null,musicStep=0,pausedFrom='playing';
+try{best=+(localStorage.getItem('yumCheeseBest')||0);playerName=localStorage.getItem('yumCheesePlayerName')||''}catch(e){}$('playerName').value=playerName;$('desc').textContent=playerName?`Welcome back, ${playerName}! Ready for a cheesy snack run?`:'Ready for a cheesy snack run?';$('best').textContent=best;$('savedBest').textContent='HIGH SCORE: '+best;
+function resize(){W=innerWidth;H=innerHeight;D=Math.min(devicePixelRatio||1,(W<700?1.25:2));cv.width=W*D;cv.height=H*D;c.setTransform(D,0,0,D,0,0);if(state==='menu')buildPlatforms()}addEventListener('resize',resize);
+const floor=()=>H*.76, stepW=()=>Math.max(58,Math.min(78,W*.07)), top=p=>floor()-p.level*18;
+function buildPlatforms(){platforms=[];let x=-100;while(x<W+500){platforms.push({x,w:stepW(),level:0,gap:false,float:false});x+=stepW()}}
+function nextPlatform(){
+ let prev=platforms[platforms.length-1],n=platforms.length,phase=n%30;
+ let difficulty=Math.max(0,Math.min(1,(elapsed-60)/90));
+ let delta=0;
+ if(elapsed>60){if(phase>=5&&phase<=7)delta=-1;if(phase>=15&&phase<=17)delta=1;if(phase===18&&difficulty>.25)delta=1;if(phase>=23&&phase<=24)delta=-1}
+ let gap=elapsed>60&&(phase===10||phase===26)&&Math.random()<(.22+.42*difficulty);
+ let lev=Math.max(-2,Math.min(3,prev.level+delta));
+ let p={x:prev.x+prev.w,w:stepW(),level:lev,gap,float:false};
+ // A floating stepping-stone platform gives the player somewhere to land across selected pits.
+ if(gap&&Math.random()<.8){p.float=true;p.level=prev.level+2;p.w=stepW()*.92}
+ platforms.push(p);
+}
+function at(x){return platforms.find(p=>x>=p.x&&x<p.x+p.w)||null}
+function hud(){$('best').textContent=best;$('foodCount').textContent=foodCount;$('savedBest').textContent='HIGH SCORE: '+best}
+function stopSpeech(){if('speechSynthesis'in window)window.speechSynthesis.cancel()}
+function speak(text){if(!voiceOn||!('speechSynthesis'in window))return;stopSpeech();let u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.pitch=1.35;u.rate=.92;let v=voices.filter(a=>/^en/i.test(a.lang)).find(a=>/female|samantha|zira|aria|jenny|ava|susan/i.test(a.name));if(v)u.voice=v;window.speechSynthesis.speak(u)}
+if('speechSynthesis'in window){voices=speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>voices=speechSynthesis.getVoices()}
+function start(){
+ playerName=$('playerName').value.trim().slice(0,18);try{localStorage.setItem('yumCheesePlayerName',playerName)}catch(e){}
+ stopSpeech();$('speech').classList.remove('show');
+ foodCount=0;world=0;speed=270;spawnTimer=1.15;elapsed=0;player={x:.22,y:0,vy:0,jumps:0,angle:0};hazards=[];foods=[];sparks=[];buildPlatforms();hud();
+ state='playing';$('pause').textContent='Ⅱ PAUSE';$('overlay').classList.add('hide');last=performance.now();startMusic();try{if(sfxCtx&&sfxCtx.state==='suspended')sfxCtx.resume()}catch(e){}
+ setTimeout(()=>{if(state==='playing')speak("Yum yum! Let's eat!")},300)
+}
+$('playerName').addEventListener('input',()=>{playerName=$('playerName').value.trim().slice(0,18);try{localStorage.setItem('yumCheesePlayerName',playerName)}catch(e){}});
+$('play').addEventListener('click',start);$('restart').addEventListener('click',start);
+$('voice').addEventListener('click',()=>{voiceOn=!voiceOn;$('voice').textContent=voiceOn?'♫ VOICE ON':'♫ VOICE OFF';if(!voiceOn)stopSpeech()});
+function pauseGame(){if(state==='playing'){state='paused';$('pause').textContent='▶ RESUME';stopSpeech();stopMusic()}else if(state==='paused'){state='playing';$('pause').textContent='Ⅱ PAUSE';last=performance.now();startMusic()}}
+$('pause').addEventListener('click',pauseGame);
+function startMusic(){if(!musicOn||musicTimer||state!=='playing')return;try{sfxCtx ||= new (window.AudioContext||window.webkitAudioContext)();if(sfxCtx.state==='suspended')sfxCtx.resume();const notes=[523.25,659.25,783.99,659.25,587.33,698.46,880,698.46];musicStep=0;musicTimer=setInterval(()=>{if(state!=='playing'||!musicOn)return;let f=notes[musicStep++%notes.length];tone(f,.32,0,'sine',.012);tone(f/2,.42,.02,'triangle',.008)},420)}catch(e){}}
+function stopMusic(){if(musicTimer){clearInterval(musicTimer);musicTimer=null}}
+$('music').addEventListener('click',()=>{musicOn=!musicOn;$('music').textContent=musicOn?'♫ MUSIC ON':'♫ MUSIC OFF';if(musicOn&&state==='playing')startMusic();else stopMusic()});
+
+function loadFace(e){let f=e.target.files&&e.target.files[0];if(!f)return;let im=new Image();im.onload=()=>{face=im};im.src=URL.createObjectURL(f)}
+if($('faceFile'))$('faceFile').addEventListener('change',loadFace);
+$('faceStart').addEventListener('change',loadFace);
+let sfxCtx;
+function tone(freq,duration,when=0,type='sine',volume=.065){try{sfxCtx ||= new (window.AudioContext||window.webkitAudioContext)();let o=sfxCtx.createOscillator(),g=sfxCtx.createGain();o.type=type;o.frequency.setValueAtTime(freq,sfxCtx.currentTime+when);g.gain.setValueAtTime(volume,sfxCtx.currentTime+when);g.gain.exponentialRampToValueAtTime(.001,sfxCtx.currentTime+when+duration);o.connect(g);g.connect(sfxCtx.destination);o.start(sfxCtx.currentTime+when);o.stop(sfxCtx.currentTime+when+duration)}catch(e){}}
+function collectJingle(){tone(740,.11,0,'sine',.07);tone(990,.12,.09,'sine',.065);tone(1320,.18,.19,'triangle',.055);tone(1760,.22,.30,'sine',.04)}
+function crashSound(){tone(155,.24,0,'sawtooth',.075);tone(92,.34,.08,'triangle',.065);tone(420,.16,.23,'square',.025)}
+function jump(){if(state==='playing'&&player.jumps<2){player.vy=player.jumps===0?720:650;player.jumps++;tone(player.jumps===1?440:660,.07,0,'triangle',.035)}}
+addEventListener('keydown',e=>{if(e.code==='Space'||e.key==='ArrowUp'){e.preventDefault();if(!e.repeat)jump()}});
+$('jump').addEventListener('pointerdown',e=>{e.preventDefault();jump()});
+function spawn(){let icons=['🍕','🍔','🍟','🥟','🍩','🍓','🍎','🍌','🥕','🧀','🍰','🍇','🍉'];for(let i=0,n=3+Math.floor(Math.random()*3);i<n;i++)foods.push({x:W+20+i*52,y:floor()-(58+Math.random()*150),icon:icons[Math.floor(Math.random()*icons.length)],got:false});let d=Math.max(0,Math.min(1,(elapsed-60)/90));let hazardChance=.70+.20*d;if(Math.random()<hazardChance){let x=W+250+Math.random()*90;let nearby=hazards.some(h=>Math.abs(h.x-x)<300);if(!nearby){let air=Math.random()<.32;hazards.push({x,type:'spike',air,hit:false})}}}
+function glowLine(x,y,x2,y2,color){c.save();c.strokeStyle=color;c.lineWidth=2;c.shadowColor=color;c.shadowBlur=14;c.beginPath();c.moveTo(x,y);c.lineTo(x2,y2);c.stroke();c.restore()}
+function animal(x,y,s,panda,color){c.save();c.translate(x,y);c.strokeStyle=color;c.fillStyle='#080b1b';c.lineWidth=3;c.shadowColor=color;c.shadowBlur=17;c.beginPath();c.arc(-s*.32,-s*.28,s*.2,0,7);c.arc(s*.32,-s*.28,s*.2,0,7);c.fill();c.stroke();c.beginPath();c.ellipse(0,0,s*.48,s*.4,0,0,7);c.fill();c.stroke();if(panda){c.fillStyle=color;c.beginPath();c.ellipse(-s*.18,0,s*.12,s*.17,-.3,0,7);c.ellipse(s*.18,0,s*.12,s*.17,.3,0,7);c.fill()}c.fillStyle=color;c.beginPath();c.arc(-s*.14,-s*.04,s*.045,0,7);c.arc(s*.14,-s*.04,s*.045,0,7);c.fill();c.beginPath();c.arc(0,s*.12,s*.05,0,Math.PI);c.stroke();c.restore()}
+const animals=Array.from({length:12},(_,i)=>({x:i*145+30,y:.13+(i%4)*.13,s:29+i%3*10,p:i%3===0,col:['#27f2ff','#ff43d0','#aaff62'][i%3],ph:i*1.7}));
+function background(){let g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'#050512');g.addColorStop(.7,'#100a25');g.addColorStop(1,'#070611');c.fillStyle=g;c.fillRect(0,0,W,H);for(let i=0,n=W<700?18:34;i<n;i++){let x=((i*139-world*.08)%(W+80)+W+80)%(W+80)-40,b=55+(i*31)%140;c.fillStyle='#0b1024';c.fillRect(x,H*.69-b,40,b);c.strokeStyle=i%2?'#16475c':'#492052';c.strokeRect(x,H*.69-b,40,b)}for(let i=0,n=W<700?28:65;i<n;i++){c.globalAlpha=.32;c.fillStyle=i%2?'#27efff':'#ff42d3';c.fillRect((i*83+world*.04)%W,(i*47)%H,2,2)}c.globalAlpha=1;animals.slice(0,W<700?6:animals.length).forEach(a=>{let x=((a.x-world*.09)%(W+90)+W+90)%(W+90)-30;animal(x,H*a.y+Math.sin(world*.003+a.ph)*13,a.s,a.p,a.col)})}
+function stairs(){for(let p of platforms){if(p.x>W+90||p.x+p.w< -90)continue;let y=top(p);if(p.gap){c.fillStyle='#02020a';c.fillRect(p.x,y,p.w,H-y);glowLine(p.x,y,p.x+p.w,y,'#ff39d0');continue}let g=c.createLinearGradient(0,y,0,H);g.addColorStop(0,'#1b2544');g.addColorStop(1,'#070914');c.fillStyle=g;c.fillRect(p.x,y,p.w+1,H-y);c.fillStyle='#28395e';c.fillRect(p.x,y,p.w,7);glowLine(p.x,y,p.x+p.w,y,'#2af4ff');c.strokeStyle='#183d58';c.beginPath();c.moveTo(p.x+5,y+20);c.lineTo(p.x+p.w-5,y+20);c.stroke()}}
+function drawFloatingPlatforms(){
+ for(const p of platforms){if(!p.gap||!p.float)continue;let y=top(p)-72;c.save();c.shadowColor='#b65cff';c.shadowBlur=20;c.fillStyle='#322052';c.strokeStyle='#d98aff';c.lineWidth=3;c.beginPath();c.roundRect(p.x+4,y,p.w-8,13,5);c.fill();c.stroke();c.fillStyle='#b65cff';c.globalAlpha=.5;c.fillRect(p.x+13,y+14,p.w-26,3);c.restore()}
+}
+function rider(){let p=at(W*player.x),ground=p&&!p.gap?top(p):floor(),r=43,wy=ground-player.y-r,x=W*player.x,by=wy-r*.95;c.save();c.translate(x,wy);c.rotate(player.angle*1.65);
+ // Fresh wheel design: a rich, hand-cut alpine cheese round with a toasted rind.
+ c.shadowColor='#ffcf45';c.shadowBlur=27;
+ let side=c.createLinearGradient(0,-r,0,r);side.addColorStop(0,'#b86b19');side.addColorStop(.48,'#8c4515');side.addColorStop(1,'#e49a28');
+ c.fillStyle=side;c.beginPath();c.ellipse(0,8,r*1.08,r*.94,0,0,Math.PI*2);c.fill();
+ c.strokeStyle='#713b19';c.lineWidth=4;c.beginPath();c.ellipse(0,7,r*1.04,r*.9,0,0,Math.PI*2);c.stroke();
+ let topCheese=c.createRadialGradient(-r*.28,-r*.38,3,r*.05,0,r*1.12);topCheese.addColorStop(0,'#fff0a0');topCheese.addColorStop(.38,'#ffd95b');topCheese.addColorStop(.78,'#f4ad2e');topCheese.addColorStop(1,'#c9781c');
+ c.fillStyle=topCheese;c.strokeStyle='#ffe69a';c.lineWidth=3;c.beginPath();c.ellipse(0,-2,r*.96,r*.82,-.04,0,Math.PI*2);c.fill();c.stroke();c.shadowBlur=0;
+ // A warm amber rind ring and delicate concentric cheese texture.
+ c.strokeStyle='#d48622';c.lineWidth=5;c.beginPath();c.ellipse(0,-2,r*.88,r*.73,-.04,0,Math.PI*2);c.stroke();
+ c.strokeStyle='rgba(255,248,190,.42)';c.lineWidth=1.5;c.beginPath();c.ellipse(-2,-3,r*.72,r*.58,-.04,0,Math.PI*2);c.stroke();
+ // Deep, irregular Swiss-style eyes with shaded rims and tiny highlights.
+ [[-.52,-.25,5],[-.12,-.48,4],[.34,-.38,6],[.57,.02,4],[-.34,.34,6],[.12,.22,5],[.02,-.08,3],[.48,.39,3],[-.68,.12,3]].forEach(([hx,hy,hr])=>{let hx0=hx*r,hy0=hy*r;c.fillStyle='#a85c16';c.beginPath();c.ellipse(hx0,hy0,hr*1.2,hr*.92,.2,0,Math.PI*2);c.fill();c.fillStyle='#d88922';c.beginPath();c.ellipse(hx0-1,hy0-1,hr*.76,hr*.58,.2,0,Math.PI*2);c.fill();c.fillStyle='rgba(255,239,160,.75)';c.beginPath();c.arc(hx0-hr*.28,hy0-hr*.3,hr*.22,0,Math.PI*2);c.fill()});
+ // A small glossy butter sheen catches the light as the wheel spins.
+ c.strokeStyle='rgba(255,255,220,.55)';c.lineWidth=2;c.beginPath();c.arc(-8,-12,r*.52,Math.PI*1.12,Math.PI*1.48);c.stroke();
+ c.restore();c.save();c.translate(x,by);c.strokeStyle='#e5eaff';c.lineWidth=4;c.beginPath();c.moveTo(0,18);c.lineTo(0,r+2);c.moveTo(-15,18);c.lineTo(15,18);c.stroke();c.fillStyle='#d9a58c';c.shadowColor='#ff43d0';c.shadowBlur=16;c.beginPath();c.ellipse(0,-10,29,32,0,0,7);c.fill();c.shadowBlur=0;c.beginPath();c.arc(-21,-38,11,0,7);c.arc(21,-38,11,0,7);c.fill();c.fillStyle='#ff8dbb';c.beginPath();c.arc(-21,-38,5,0,7);c.arc(21,-38,5,0,7);c.fill();if(face){c.save();c.beginPath();c.arc(0,-13,22,0,7);c.clip();let s=Math.max(44/face.width,44/face.height);c.drawImage(face,-face.width*s/2,-13-face.height*s/2,face.width*s,face.height*s);c.restore()}else{c.fillStyle='#171020';c.beginPath();c.arc(-9,-17,3,0,7);c.arc(9,-17,3,0,7);c.fill()}c.strokeStyle='#d9a58c';c.lineWidth=6;c.beginPath();c.moveTo(-15,0);c.lineTo(-28,13);c.moveTo(15,0);c.lineTo(28,13);c.stroke();c.restore()}
+function obstacle(h){let p=at(h.x),ground=p&&!p.gap?top(p):floor(),y=h.air?ground-164:ground;c.save();c.shadowColor='#ff2020';c.shadowBlur=18;if(h.air){c.fillStyle='#45101d';c.strokeStyle='#ff5367';c.lineWidth=2;c.beginPath();c.roundRect(h.x-25,y-9,50,18,8);c.fill();c.stroke();c.fillStyle='#ff263d';c.beginPath();c.moveTo(h.x-17,y+8);c.lineTo(h.x,y+38);c.lineTo(h.x+17,y+8);c.closePath();c.fill();c.stroke();c.fillStyle='#ffd0d5';c.globalAlpha=.8;c.fillRect(h.x-11,y-3,22,3)}else{c.fillStyle='#e51628';c.strokeStyle='#ff7b7b';c.lineWidth=2;c.beginPath();c.moveTo(h.x-20,y);c.lineTo(h.x,y-44);c.lineTo(h.x+20,y);c.closePath();c.fill();c.stroke()}c.restore()}
+function update(dt){if(state!=='playing')return;elapsed+=dt;world+=speed*dt;let diff=Math.max(0,Math.min(1,(elapsed-60)/120));speed=Math.min(430,270+elapsed*0.7+diff*45);player.angle+=speed*dt/34;let dx=speed*dt;platforms.forEach(p=>p.x-=dx);while(platforms.length&&platforms[0].x+platforms[0].w<0)platforms.shift();while(platforms[platforms.length-1].x<W+400)nextPlatform();if(player.y>0||player.vy>0){
+ let oldY=player.y;player.vy-=1750*dt;player.y+=player.vy*dt;
+ let under=at(W*player.x);
+ if(under&&under.gap&&under.float){let platformHeight=72;if(player.vy<0&&oldY>=platformHeight&&player.y<=platformHeight){player.y=platformHeight;player.vy=0;player.jumps=0}}
+ if(player.y<=0){player.y=0;player.vy=0;player.jumps=0}
+ }spawnTimer-=dt;if(spawnTimer<=0){spawn();spawnTimer=Math.max(.95,1.55-diff*.55)+Math.random()*.18}for(let h of hazards){h.x-=dx;let verticalHit=h.air?(player.y>84&&player.y<180):(player.y<53);if(Math.abs(h.x-W*player.x)<34&&verticalHit){crashSound();gameOver()}}hazards=hazards.filter(h=>h.x>-70);for(let f of foods){f.x-=dx;if(!f.got&&Math.abs(f.x-W*player.x)<40&&Math.abs(f.y-(floor()-player.y-65))<108){f.got=true;foodCount++;best=Math.max(best,foodCount);try{localStorage.setItem('yumCheeseBest',String(best))}catch(e){}hud();collectJingle();for(let i=0;i<9;i++)sparks.push({x:f.x,y:f.y,vx:(Math.random()-.5)*120,vy:-Math.random()*140,life:.45})}}foods=foods.filter(f=>f.x>-70&&!f.got);let p=at(W*player.x);if((!p||p.gap)&&player.y<=0&&!(p&&p.float&&player.y>=72))gameOver();else if(p&&p.level>=3&&player.y<45)gameOver()}
+let spawnTimer=2.8,elapsed=0;
+function gameOver(){if(state!=='playing')return;state='dying';stopSpeech();stopMusic();best=Math.max(best,foodCount);try{localStorage.setItem('yumCheeseBest',String(best))}catch(e){}hud();setTimeout(()=>{if(state==='dying'&&voiceOn)speak("Oh no! I'm still hungry!")},450);setTimeout(()=>{if(state==='dying'){state='over';$('pause').textContent='Ⅱ PAUSE';$('title').textContent='STILL HUNGRY!';$('desc').textContent=(playerName?playerName+' · ':'')+'Food eaten: '+foodCount+' · High score: '+best;$('savedBest').textContent='HIGH SCORE: '+best;$('play').textContent="LET'S EAT AGAIN!";$('overlay').classList.remove('hide')}},2100)}
+function draw(){for(let f of foods){c.save();c.font='30px "Apple Color Emoji","Segoe UI Emoji",sans-serif';c.textAlign='center';c.shadowColor='#aaff62';c.shadowBlur=16;c.fillText(f.icon,f.x,f.y);c.restore()}for(let h of hazards)obstacle(h)}
+function frame(now){let dt=Math.min(.033,Math.max(0,(now-last)/1000));last=now;try{if(state!=='paused')update(dt);background();stairs();drawFloatingPlatforms();draw();rider();if(state==='paused'){c.fillStyle='#03030aaa';c.fillRect(0,0,W,H);c.fillStyle='#fff';c.textAlign='center';c.font='900 38px system-ui';c.shadowColor='#35edff';c.shadowBlur=18;c.fillText('PAUSED',W/2,H*.43);c.shadowBlur=0;c.font='600 15px system-ui';c.fillText('Press RESUME to continue',W/2,H*.43+32)}for(let p of sparks){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;c.globalAlpha=Math.max(0,p.life/.45);c.fillStyle='#aaff62';c.fillRect(p.x,p.y,4,4)}c.globalAlpha=1;sparks=sparks.filter(p=>p.life>0);$('foodCount').textContent=foodCount;$('best').textContent=best}catch(err){console.error(err);state='over';$('pause').textContent='Ⅱ PAUSE';$('title').textContent='GAME ERROR';$('desc').textContent='Press Restart to reset the run.';$('overlay').classList.remove('hide')}requestAnimationFrame(frame)}
+resize();buildPlatforms();hud();last=performance.now();requestAnimationFrame(frame);
+})();
+</script></body></html>
